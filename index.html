@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout CI/CD Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --bg2: #1a1a1a;
+      --bg3: #222;
+      --brd: rgba(255,255,255,0.08);
+      --txt: #f0f0f0;
+      --txt2: #888;
+      --c-purple: #7F77DD;
+      --c-amber: #BA7517;
+      --c-green: #1D9E75;
+      --c-blue: #378ADD;
+      --c-red: #E24B4A;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .app-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      letter-spacing: 3px;
+      color: var(--txt);
+    }
+    .app-subtitle {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--txt2);
+      margin-top: 2px;
+    }
+    .run-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 10px 24px;
+      border: 1px solid var(--c-green);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--c-green);
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      letter-spacing: 1px;
+    }
+    .run-btn:hover { background: var(--c-green); color: #fff; }
+    .run-btn.running { background: var(--c-green); color: #fff; pointer-events: none; }
+
+    /* Metrics */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    @media(max-width:600px){ .metrics-row { grid-template-columns: repeat(2,1fr); } }
+    .metric-card {
+      background: var(--bg2);
+      border: 1px solid var(--brd);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .metric-val {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 30px;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .metric-lbl {
+      font-size: 11px;
+      color: var(--txt2);
+      margin-top: 4px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* Pipeline row */
+    .pipeline {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--brd);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .stage {
+      flex: 1;
+      padding: 14px 12px;
+      border-right: 1px solid var(--brd);
+      cursor: pointer;
+      transition: background 0.15s;
+      position: relative;
+    }
+    .stage:last-child { border-right: none; }
+    .stage:hover { background: var(--bg2); }
+    .stage.active { background: var(--bg3); }
+    .stage-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--txt2);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    .stage-name { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+    .stage-status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+    .stage-bar {
+      position: absolute; bottom: 0; left: 0; height: 3px;
+      transition: width 0.3s ease; border-radius: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 9px; height: 9px;
+      border: 1.5px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+
+    /* Detail panel */
+    .detail-panel {
+      border: 1px solid var(--brd);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .detail-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--brd);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg2);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .detail-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      letter-spacing: 1.5px;
+    }
+    .detail-desc { font-size: 12px; color: var(--txt2); font-family: 'DM Mono', monospace; margin-top: 2px; }
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--brd);
+      color: var(--txt2);
+    }
+    .badge.pass { background: rgba(29,158,117,0.15); color: #1D9E75; border-color: rgba(29,158,117,0.3); }
+    .badge.running { background: rgba(186,117,23,0.15); color: #BA7517; border-color: rgba(186,117,23,0.3); }
+    .badge.fail { background: rgba(226,75,74,0.15); color: #E24B4A; border-color: rgba(226,75,74,0.3); }
+
+    .jobs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media(max-width:500px){ .jobs-grid { grid-template-columns: 1fr; } }
+    .job-card {
+      padding: 12px 16px;
+      border-right: 1px solid var(--brd);
+      border-bottom: 1px solid var(--brd);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .job-card:nth-child(even) { border-right: none; }
+    .job-card:hover { background: var(--bg2); }
+    .job-card.selected { background: var(--bg3); }
+    .job-name { font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+    .job-meta { font-size: 11px; color: var(--txt2); font-family: 'DM Mono', monospace; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tag {
+      padding: 2px 7px; border-radius: 4px; font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      background: var(--bg3); color: var(--txt2);
+      border: 1px solid var(--brd);
+    }
+
+    /* Log panel */
+    .log-panel { padding: 14px 18px; background: var(--bg); border-top: 1px solid var(--brd); }
+    .log-title {
+      font-size: 11px; color: var(--txt2);
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .log-body {
+      font-family: 'DM Mono', monospace; font-size: 12px;
+      line-height: 1.9; max-height: 160px; overflow-y: auto;
+    }
+    .log-body::-webkit-scrollbar { width: 4px; }
+    .log-body::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+    .log-line { display: flex; gap: 10px; }
+    .log-ts { color: #555; flex-shrink: 0; }
+    .log-ok { color: #1D9E75; }
+    .log-err { color: #E24B4A; }
+    .log-warn { color: #BA7517; }
+    .log-info { color: #378ADD; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #444;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--brd);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top-bar">
+    <div>
+      <div class="app-title">WORKOUT PIPELINE</div>
+      <div class="app-subtitle">daily training plan · auto-deploy · ci/cd</div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="runPipeline()">▶ RUN PIPELINE</button>
+  </div>
+
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-val" id="m-builds">14</div>
+      <div class="metric-lbl">total runs</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val" id="m-pass" style="color:var(--c-green)">11</div>
+      <div class="metric-lbl">successful</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val" id="m-time">4m 23s</div>
+      <div class="metric-lbl">last duration</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val" id="m-streak" style="color:var(--c-amber)">5</div>
+      <div class="metric-lbl">day streak</div>
+    </div>
+  </div>
+
+  <div class="pipeline" id="pipeline"></div>
+  <div class="detail-panel" id="detailPanel"></div>
+
+  <div class="footer">workout-pipeline · built for netlify · © 2026</div>
+</div>
+
+<script>
+const STAGES = [
+  {
+    id: 'plan', name: 'Plan', icon: '📋', color: '#7F77DD',
+    desc: 'Design your training day',
+    jobs: [
+      { name: 'muscle-group-selector', duration: '0:12', tags: ['yaml','schedule'], logs: ['[plan] Loading split: Push/Pull/Legs','[plan] Target: chest, shoulders, triceps','[plan] Rest day override: false','[plan] Warm-up protocol: 10min cardio ✓'] },
+      { name: 'load-user-profile',     duration: '0:08', tags: ['profile','history'], logs: ['[plan] Fetching 1RM records…','[plan] Bench 1RM: 100kg → sets at 75kg','[plan] Volume target: 24 working sets','[plan] Profile loaded OK ✓'] },
+      { name: 'schedule-check',        duration: '0:05', tags: ['cron','calendar'],  logs: ['[plan] Calendar: no conflicts','[plan] Gym slot: 07:00–08:30','[plan] Notify 30min before ✓'] },
+      { name: 'equipment-audit',       duration: '0:09', tags: ['inventory'],        logs: ['[plan] Barbell ✓','[plan] Dumbbells 5–40kg ✓','[plan] Cable machine ✓','[plan] Bench (flat/incline) ✓'] },
+    ]
+  },
+  {
+    id: 'build', name: 'Build', icon: '🔨', color: '#BA7517',
+    desc: 'Compile the workout program',
+    jobs: [
+      { name: 'generate-exercise-list', duration: '0:18', tags: ['compiler','sets'],  logs: ['[build] Bench Press 4×8 @75kg','[build] Overhead Press 3×10 @50kg','[build] Lateral Raises 3×15 @12kg','[build] Tricep Dips 3×12 BW'] },
+      { name: 'calculate-volume',       duration: '0:11', tags: ['math','tonnage'],   logs: ['[build] Total tonnage: 4,820kg','[build] Weekly volume delta: +3.2%','[build] Progressive overload: ON','[build] Volume check passed ✓'] },
+      { name: 'rest-period-config',     duration: '0:07', tags: ['timer','rest'],     logs: ['[build] Compound: 2–3 min rest','[build] Isolation: 60–90 sec rest','[build] Rest timers built ✓'] },
+      { name: 'nutrition-pre-build',    duration: '0:14', tags: ['macros','fuel'],    logs: ['[build] Pre-workout: 50g carbs + 25g protein','[build] Intra: 500ml water + electrolytes','[build] Post: 40g protein + 80g carbs','[build] Macro plan compiled ✓'] },
+    ]
+  },
+  {
+    id: 'test', name: 'Test', icon: '✅', color: '#1D9E75',
+    desc: 'Validate safety & readiness',
+    jobs: [
+      { name: 'injury-risk-scan',      duration: '0:22', tags: ['safety','health'], logs: ['[test] Checking recent soreness flags…','[test] Left shoulder: cleared','[test] Lower back: cleared','[test] Risk score: 0.07 (low) ✓'] },
+      { name: 'warmup-unit-test',      duration: '0:16', tags: ['mobility','unit'],  logs: ['[test] Rotator cuff drill: PASS','[test] Thoracic mobility: PASS','[test] Hip flexor stretch: PASS','[test] All warmup tests passed ✓'] },
+      { name: 'form-check-lint',       duration: '0:29', tags: ['technique','lint'], logs: ['[test] Bench: bar path OK','[test] OHP: elbow position OK','[test] Dip: depth >90° OK','[test] Linter: 0 warnings ✓'] },
+      { name: 'fatigue-threshold-test',duration: '0:19', tags: ['recovery','HRV'],   logs: ['[test] HRV: 68ms (baseline: 65ms)','[test] Sleep score: 82/100','[test] Readiness: HIGH','[test] All thresholds passed ✓'] },
+    ]
+  },
+  {
+    id: 'deploy', name: 'Deploy', icon: '🚀', color: '#378ADD',
+    desc: 'Ship the session to your device',
+    jobs: [
+      { name: 'push-to-wearable',       duration: '0:06', tags: ['bluetooth','watch'], logs: ['[deploy] Connecting to device…','[deploy] Syncing workout plan…','[deploy] Haptic guide: enabled','[deploy] Wearable sync: SUCCESS ✓'] },
+      { name: 'notify-training-partner', duration: '0:04', tags: ['social','push'],    logs: ['[deploy] Partner: Alex notified','[deploy] Session time: 07:00 confirmed','[deploy] Push sent ✓'] },
+      { name: 'log-to-journal',          duration: '0:08', tags: ['storage','log'],    logs: ['[deploy] Writing to workout.log…','[deploy] Date: 2026-04-21','[deploy] Plan hash: a3f7bc9','[deploy] Journal entry saved ✓'] },
+      { name: 'cooldown-scheduler',      duration: '0:05', tags: ['cron','recovery'],  logs: ['[deploy] Post-session stretch: 19:00','[deploy] Foam roll reminder set','[deploy] Tomorrow: Pull day queued','[deploy] Deploy complete ✓'] },
+    ]
+  }
+];
+
+let state = {
+  stageStatus:   { plan:'idle', build:'idle', test:'idle', deploy:'idle' },
+  stageProgress: { plan:0,     build:0,      test:0,      deploy:0 },
+  activeStage: 'plan',
+  activeJob: 0,
+  running: false
+};
+
+function statusHTML(s) {
+  if (s === 'idle')    return `<span class="dot" style="background:#555"></span><span style="color:#555">waiting</span>`;
+  if (s === 'running') return `<span class="spinner" style="color:#BA7517"></span><span style="color:#BA7517">running</span>`;
+  if (s === 'pass')    return `<span class="dot" style="background:#1D9E75"></span><span style="color:#1D9E75">passed</span>`;
+  if (s === 'fail')    return `<span class="dot" style="background:#E24B4A"></span><span style="color:#E24B4A">failed</span>`;
+}
+
+function renderPipeline() {
+  document.getElementById('pipeline').innerHTML = STAGES.map((st, i) => {
+    const s = state.stageStatus[st.id];
+    const prog = state.stageProgress[st.id] || 0;
+    const isActive = state.activeStage === st.id;
+    return `
+      <div class="stage${isActive ? ' active' : ''}" onclick="selectStage('${st.id}')">
+        <div class="stage-num">0${i+1} / stage</div>
+        <div class="stage-name" style="color:${st.color}">${st.icon} ${st.name}</div>
+        <div class="stage-status-row">${statusHTML(s)}</div>
+        <div class="stage-bar" style="width:${prog}%;background:${st.color}"></div>
+      </div>`;
+  }).join('');
+}
+
+function renderDetail() {
+  const st = STAGES.find(s => s.id === state.activeStage);
+  const status = state.stageStatus[st.id];
+  const job = st.jobs[state.activeJob];
+
+  document.getElementById('detailPanel').innerHTML = `
+    <div class="detail-header">
+      <div>
+        <div class="detail-title" style="color:${st.color}">${st.icon} ${st.name.toUpperCase()} STAGE</div>
+        <div class="detail-desc">${st.desc}</div>
+      </div>
+      <span class="badge ${status}">${status.toUpperCase()}</span>
+    </div>
+    <div class="jobs-grid">
+      ${st.jobs.map((j, i) => `
+        <div class="job-card${state.activeJob === i ? ' selected' : ''}" onclick="selectJob(${i})">
+          <div class="job-name">${j.name}</div>
+          <div class="job-meta">
+            <span>⏱ ${j.duration}</span>
+            ${j.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="log-panel">
+      <div class="log-title">job log · ${job ? job.name : 'select a job'}</div>
+      <div class="log-body">
+        ${(job ? job.logs : []).map((l, i) => {
+          let cls = 'log-info';
+          if (l.includes('✓') || l.includes('SUCCESS') || l.includes('PASS') || l.includes('passed') || l.includes('OK')) cls = 'log-ok';
+          else if (l.includes('ERROR') || l.includes('fail')) cls = 'log-err';
+          else if (l.includes('warn')) cls = 'log-warn';
+          return `<div class="log-line"><span class="log-ts">00:00:0${i+1}</span><span class="${cls}">${l}</span></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function selectStage(id) { state.activeStage = id; state.activeJob = 0; renderPipeline(); renderDetail(); }
+function selectJob(i) { state.activeJob = i; renderDetail(); }
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function runPipeline() {
+  if (state.running) return;
+  state.running = true;
+  const btn = document.getElementById('runBtn');
+  btn.classList.add('running');
+  btn.textContent = '⏳ RUNNING...';
+
+  for (const st of STAGES) {
+    state.stageStatus[st.id] = 'running';
+    state.stageProgress[st.id] = 0;
+    state.activeStage = st.id;
+    renderPipeline(); renderDetail();
+    for (let p = 0; p <= 100; p += 4) {
+      state.stageProgress[st.id] = p;
+      renderPipeline();
+      await delay(55);
+    }
+    state.stageStatus[st.id] = 'pass';
+    renderPipeline(); renderDetail();
+    await delay(250);
+  }
+
+  btn.classList.remove('running');
+  btn.textContent = '▶ RUN PIPELINE';
+  document.getElementById('m-builds').textContent = String(parseInt(document.getElementById('m-builds').textContent) + 1);
+  document.getElementById('m-pass').textContent   = String(parseInt(document.getElementById('m-pass').textContent) + 1);
+  document.getElementById('m-time').textContent   = '3m 51s';
+  document.getElementById('m-streak').textContent = String(parseInt(document.getElementById('m-streak').textContent) + 1);
+  state.running = false;
+}
+
+renderPipeline();
+renderDetail();
+</script>
+</body>
+</html>
